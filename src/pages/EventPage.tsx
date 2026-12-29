@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Items } from '../components/Items'
 import { Spotline } from '../components/Spotline'
 import { LoadError, Loading, Page, useAction, useCopy } from '../components/ui'
 import { useI18n } from '../i18n'
@@ -19,7 +20,7 @@ export function EventPage() {
   const now = useNow()
   const { busy, run } = useAction()
   const [choosing, setChoosing] = useState<AnswerValue | null>(null)
-  const { data, error, loading, reload, retry } = useLive(`event:${id}`, 'events,event_answers,members', () => loadEvent(id))
+  const { data, error, loading, reload, retry } = useLive(`event:${id}`, 'events,event_answers,members,items', () => loadEvent(id))
 
   if (loading) return <Page title="" back="/"><Loading /></Page>
   if (error) return <Page title="" back="/"><LoadError error={error} retry={retry} /></Page>
@@ -71,6 +72,8 @@ export function EventPage() {
           }))}>{t('copyReminder')}</button>
         )}
       </section>
+
+      <Items event={event} items={data.items} members={members} me={me} reload={reload} />
 
       {me.role === 'organizer' && (
         <div className="row">

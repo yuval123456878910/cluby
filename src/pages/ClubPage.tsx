@@ -57,6 +57,7 @@ export function ClubPage() {
           {isOrganizer && <Link className="button" to={`/club/${id}/new-vote`}>{t('newVote')}</Link>}
         </section>
       )}
+      <Link className="button" to={`/club/${id}/rules`}>{t('rules')}</Link>
       {inviteCode && <Invite club={club} code={inviteCode} main={alone} onChange={reload} />}
       <section className="card">
         <h2>{t('members', { n: members.length })}</h2>

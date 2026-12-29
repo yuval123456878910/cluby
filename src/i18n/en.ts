@@ -125,6 +125,25 @@ export const en: Record<Key, string> = {
   deleteVote: 'Delete vote',
   deleteVoteConfirm: 'Delete this vote and everyone’s choices? This can’t be undone.',
 
+  whatToBring: 'What to bring',
+  noItems: 'Nothing on the list yet.',
+  itemName: 'Item name',
+  itemExample: 'For example: water',
+  addItem: 'Add',
+  claimItem: 'I’ll bring it',
+  releaseItem: 'Undo',
+  youBring: 'You’re bringing it',
+  brings: '{name} is bringing it',
+  deleteItem: 'Delete item',
+  deleteItemConfirm: 'Delete “{name}” from the list?',
+
+  rules: 'Club rules',
+  rulesText: 'Rules',
+  noRules: 'No rules yet',
+  noRulesOrganizer: 'Write down what everyone should know.',
+  writeRules: 'Write rules',
+  editRules: 'Edit rules',
+
   recoveryBanner: 'Save a recovery code so you don’t lose access when you change phones.',
   recoveryGet: 'Get a code',
   language: 'Language',
@@ -157,5 +176,6 @@ export const en: Record<Key, string> = {
   error_poll_closed: 'Voting has already closed.',
   error_closes_too_late: 'Voting must close before the date of every place.',
   error_location: 'We couldn’t get your location. You can choose it on the map.',
+  error_item_taken: 'Someone else has already taken this item.',
   error_past_time: 'That time has passed. Choose a future time.',
 }

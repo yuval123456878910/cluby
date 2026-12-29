@@ -1,12 +1,13 @@
 import { currentUserId, ensureUser, supabase } from './supabase'
 
-export type Club = { id: string; name: string; created_at: string }
+export type Club = { id: string; name: string; rules: string; created_at: string }
 export type Member = { id: string; club_id: string; user_id: string; nickname: string; role: 'organizer' | 'member'; joined_at: string }
 export type Spot = { place: string; starts_at: string; lat: number | null; lng: number | null; price: number | null }
 export type EventDetails = Spot & { title: string; notes: string }
 export type ClubEvent = EventDetails & { id: string; club_id: string; poll_id: string | null }
 export type Poll = { id: string; club_id: string; title: string; closes_at: string; hide_votes: boolean; voted: number }
 export type PollOption = Spot & { id: string; poll_id: string; position: number }
+export type Item = { id: string; event_id: string; name: string; claimed_by: string | null; created_at: string }
 export type Vote = { poll_id: string; member_id: string; option_id: string }
 export type PollResult = { closed: boolean; totals: Record<string, number> | null }
 export type AnswerValue = 'yes' | 'maybe' | 'no'
@@ -56,8 +57,28 @@ export async function loadClub(id: string) {
 export async function loadEvent(id: string) {
   if (!isId(id) || !(await currentUserId())) return null
   const [event] = await select<ClubEvent>('events', { id })
-  const club = event && (await loadClub(event.club_id))
-  return club ? { ...club, event } : null
+  if (!event) return null
+  const [club, items] = await Promise.all([loadClub(event.club_id), select<Item>('items', { event_id: id })])
+  items.sort((a, b) => a.created_at.localeCompare(b.created_at))
+  return club ? { ...club, event, items } : null
+}
+
+export async function addItem(event: ClubEvent, name: string) {
+  const { error } = await supabase.from('items').insert({ event_id: event.id, club_id: event.club_id, name })
+  if (error) throw error
+}
+export async function deleteItem(id: string) {
+  const { data, error } = await supabase.from('items').delete().eq('id', id).select('id')
+  if (error) throw error
+  if (!data.length) throw new Error('not_allowed')
+}
+export const claimItem = (item: string) => call<void>('claim_item', { p_item: item })
+export const releaseItem = (item: string) => call<void>('release_item', { p_item: item })
+
+export async function saveRules(club: string, rules: string) {
+  const { data, error } = await supabase.from('clubs').update({ rules }).eq('id', club).select('id')
+  if (error) throw error
+  if (!data.length) throw new Error('not_allowed')
 }
 
 export async function loadPoll(id: string) {

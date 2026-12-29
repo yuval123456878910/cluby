@@ -123,6 +123,25 @@ export const he = {
   deleteVote: 'מחיקת ההצבעה',
   deleteVoteConfirm: 'למחוק את ההצבעה ואת כל הקולות? אי אפשר לבטל.',
 
+  whatToBring: 'מה להביא',
+  noItems: 'עדיין אין פריטים ברשימה.',
+  itemName: 'שם הפריט',
+  itemExample: 'למשל: מים',
+  addItem: 'הוספה',
+  claimItem: 'אני אביא',
+  releaseItem: 'ביטול',
+  youBring: 'באחריותך',
+  brings: 'באחריות {name}',
+  deleteItem: 'מחיקת הפריט',
+  deleteItemConfirm: 'למחוק את „{name}” מהרשימה?',
+
+  rules: 'כללי המועדון',
+  rulesText: 'הכללים',
+  noRules: 'עדיין לא נכתבו כללים',
+  noRulesOrganizer: 'כתבו כאן מה שחשוב שכולם ידעו.',
+  writeRules: 'כתיבת הכללים',
+  editRules: 'עריכת הכללים',
+
   recoveryBanner: 'כדאי לשמור קוד שחזור, כדי לא לאבד גישה כשמחליפים טלפון.',
   recoveryGet: 'לקבלת קוד',
   language: 'שפה',
@@ -156,5 +175,6 @@ export const he = {
   error_poll_closed: 'ההצבעה כבר נסגרה.',
   error_closes_too_late: 'ההצבעה צריכה להיסגר לפני התאריך של כל אחד מהמקומות.',
   error_location: 'לא הצלחנו לקבל את המיקום. אפשר לבחור על המפה.',
+  error_item_taken: 'מישהו אחר כבר לקח את הפריט הזה.',
 } as const
 export type Key = keyof typeof he

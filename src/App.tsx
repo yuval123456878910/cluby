@@ -10,6 +10,7 @@ import { Home } from './pages/Home'
 import { Join } from './pages/Join'
 import { NewPoll } from './pages/PollForm'
 import { PollPage } from './pages/PollPage'
+import { Rules } from './pages/Rules'
 import { Settings } from './pages/Settings'
 
 export function App() {
@@ -26,6 +27,7 @@ export function App() {
               <Route path="/event/:id" element={<EventPage />} />
               <Route path="/event/:id/edit" element={<EditEvent />} />
               <Route path="/club/:id/new-vote" element={<NewPoll />} />
+              <Route path="/club/:id/rules" element={<Rules />} />
               <Route path="/vote/:id" element={<PollPage />} />
               <Route path="/join/:code" element={<Join />} />
               <Route path="/settings" element={<Settings />} />

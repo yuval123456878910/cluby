@@ -43,7 +43,7 @@ check('organizer can read the invite', /^[0-9a-f]{32}$/.test(code), invite)
 
 const first = await a.rpc('join_club', { p_code: code, p_nickname: 'A' })
 check('first member joins', first.data?.club_id === club, first)
-const [orgView, memberView, outsideView] = await Promise.all([...[organizer, a, outsider].map((p) => watch(p, 'members', 'event_answers', 'polls', 'poll_votes'))])
+const [orgView, memberView, outsideView] = await Promise.all([...[organizer, a, outsider].map((p) => watch(p, 'members', 'event_answers', 'polls', 'poll_votes', 'items'))])
 check('live updates connect', [orgView, memberView, outsideView].every((v) => v.status() === 'SUBSCRIBED'), orgView.status())
 
 const joins = await Promise.all([b.rpc('join_club', { p_code: code, p_nickname: 'B' }), c.rpc('join_club', { p_code: code, p_nickname: 'C' })])
@@ -105,6 +105,16 @@ for (const hide of [false, true]) {
   const made = await organizer.rpc('create_event_from_poll', { p_poll: poll, p_option: options[0]?.id })
   check(`${kind}: winner becomes an event`, (await a.from('events').select('place, price').eq('id', made.data)).data?.[0]?.price === 50, made)
 }
+
+const item = (await organizer.from('items').insert({ event_id: event, club_id: club, name: 'Water' }).select('id')).data?.[0]?.id
+check('organizer adds an item', Boolean(item))
+const claims = await Promise.all([a, b].map((p) => p.rpc('claim_item', { p_item: item })))
+check('two people claim at once, one gets it', claims.filter((r) => !r.error).length === 1 && claims.some((r) => r.error?.message === 'item_taken'), claims)
+check('claim arrives live', await until(() => orgView.seen.some((p) => p.table === 'items' && p.new.claimed_by)))
+check('outsider cannot see or claim items', (await outsider.from('items').select('*')).data?.length === 0 && Boolean((await outsider.rpc('claim_item', { p_item: item })).error))
+await organizer.from('clubs').update({ rules: 'Be nice' }).eq('id', club)
+await a.from('clubs').update({ rules: 'Hacked' }).eq('id', club)
+check('members read the rules but cannot edit them', (await a.from('clubs').select('rules').eq('id', club)).data?.[0]?.rules === 'Be nice')
 
 const recovery = await b.rpc('new_recovery_code')
 const recovered = await outsider.rpc('recover_access', { p_code: recovery.data })
