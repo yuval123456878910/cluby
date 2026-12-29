@@ -67,12 +67,28 @@ export function SpotFields({ value, onChange, future }: { value: SpotDraft; onCh
           </>
         )}
       </div>
-      <div className="date-time">
-        <Field label={t('date')} type="date" min={future ? toInputs(new Date()).date : undefined} value={value.date} onChange={(date) => set({ date })} />
-        <Field label={t('time')} type="time" value={value.time} onChange={(time) => set({ time })} />
-      </div>
-      <Field label={t('price')} hint={t('priceHint')} type="number" inputMode="decimal" min="0" max="999999" step="0.01" required={false}
-        value={value.price} onChange={(price) => set({ price })} />
+      <DateTimeFields value={value} future={future} onChange={set} />
+      <PriceField value={value.price} onChange={(price) => set({ price })} />
     </>
+  )
+}
+
+export function DateTimeFields({ value, onChange, future }: {
+  value: { date: string; time: string }; onChange: (change: { date?: string; time?: string }) => void; future?: boolean
+}) {
+  const { t } = useI18n()
+  return (
+    <div className="date-time">
+      <Field label={t('date')} type="date" min={future ? toInputs(new Date()).date : undefined} value={value.date} onChange={(date) => onChange({ date })} />
+      <Field label={t('time')} type="time" value={value.time} onChange={(time) => onChange({ time })} />
+    </div>
+  )
+}
+
+export function PriceField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const { t } = useI18n()
+  return (
+    <Field label={t('price')} hint={t('priceHint')} type="number" inputMode="decimal" min="0" max="999999" step="0.01" required={false}
+      value={value} onChange={onChange} />
   )
 }

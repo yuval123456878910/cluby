@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Spotline } from '../components/Spotline'
 import { LoadError, Loading, Page, useAction } from '../components/ui'
 import { useI18n } from '../i18n'
-import { castVote, closePoll, createEventFromPoll, deletePoll, loadPoll } from '../lib/api'
+import { castVote, closePoll, createEventFromPoll, deletePoll, loadPoll, type PollOption } from '../lib/api'
 import { formatDate, formatTime, wazeLink } from '../lib/format'
 import { useLive } from '../lib/useLive'
 import { useNow } from '../lib/useNow'
@@ -35,6 +35,8 @@ export function PollPage() {
   const leaders = closed ? options.filter((o) => totals?.[o.id] === top) : []
   const when = `${formatDate(poll.closes_at, language)}, ${formatTime(poll.closes_at, language)}`
   const isOrganizer = me.role === 'organizer'
+  const canPlan = poll.kind === 'place' || poll.kind === 'time'
+  const nameOf = (o: PollOption) => o.label ?? o.place ?? (o.starts_at ? `${formatDate(o.starts_at, language)}, ${formatTime(o.starts_at, language)}` : '')
   const names = (option: string) => votes.filter((v) => v.option_id === option)
     .flatMap((v) => members.find((m) => m.id === v.member_id)?.nickname ?? [])
 
@@ -55,7 +57,7 @@ export function PollPage() {
         <p className="muted">{t('votedCount', { n: poll.voted })}{poll.hide_votes && `. ${t(closed ? 'hiddenClosed' : 'hiddenOpen')}`}</p>
       </div>
       {event && <Link className="button primary" to={`/event/${event.id}`}>{t('openEvent')}</Link>}
-      {closed && !event && isOrganizer && leaders.length > 1 && <p className="notice">{t(top === 0 ? 'noVotesChoose' : 'tieChoose')}</p>}
+      {closed && !event && isOrganizer && canPlan && leaders.length > 1 && <p className="notice">{t(top === 0 ? 'noVotesChoose' : 'tieChoose')}</p>}
 
       <ul className="stack">
         {options.map((option) => {
@@ -64,23 +66,26 @@ export function PollPage() {
           return (
             <li key={option.id} className={`card option ${mine === option.id ? 'mine' : ''} ${leads && top > 0 ? 'leader' : ''}`}>
               <div className="option-head">
-                <h2 dir="auto">{option.place}</h2>
+                <h2 dir="auto">{nameOf(option)}</h2>
                 {totals && <span className="votes">{t('votesCount', { n: totals[option.id] ?? 0 })}</span>}
               </div>
-              <Spotline spot={option} />
+              <Spotline spot={poll.kind === 'time' ? { starts_at: null, price: null } : option} />
               {people.length > 0 && <p className="muted">{people.map((name, i) => <span key={name}>{i > 0 && ', '}<bdi>{name}</bdi></span>)}</p>}
               {!closed && (
                 <button className="button vote" aria-pressed={mine === option.id} disabled={busy} onClick={() => choose(option.id)}
-                  aria-label={`${t(mine === option.id ? 'yourChoice' : 'voteForThis')}: ${option.place}`}>
+                  aria-label={`${t(mine === option.id ? 'yourChoice' : 'voteForThis')}: ${nameOf(option)}`}>
                   {t(mine === option.id ? 'yourChoice' : 'voteForThis')}
                 </button>
               )}
-              {closed && !event && isOrganizer && leads && (
+              {closed && isOrganizer && leads && poll.kind === 'time' && (
+                <Link className="button primary" to={`/club/${poll.club_id}/new-event`} state={{ startsAt: option.starts_at }}>{t('planAtTime')}</Link>
+              )}
+              {closed && !event && isOrganizer && leads && poll.kind === 'place' && (
                 <button className="button primary" disabled={busy} onClick={() => run(async () => {
                   navigate(`/event/${await createEventFromPoll(id, option.id)}`)
                 })}>{t('makeEvent')}</button>
               )}
-              <a className="link" href={wazeLink(option)} target="_blank" rel="noreferrer">{t('openWaze')}</a>
+              {option.place && <a className="link" href={wazeLink({ ...option, place: option.place })} target="_blank" rel="noreferrer">{t('openWaze')}</a>}
             </li>
           )
         })}

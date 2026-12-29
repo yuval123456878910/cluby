@@ -5,8 +5,11 @@ export type Member = { id: string; club_id: string; user_id: string; nickname: s
 export type Spot = { place: string; starts_at: string; lat: number | null; lng: number | null; price: number | null }
 export type EventDetails = Spot & { title: string; notes: string }
 export type ClubEvent = EventDetails & { id: string; club_id: string; poll_id: string | null }
-export type Poll = { id: string; club_id: string; title: string; closes_at: string; hide_votes: boolean; voted: number }
-export type PollOption = Spot & { id: string; poll_id: string; position: number }
+export type Poll = { id: string; club_id: string; title: string; closes_at: string; hide_votes: boolean; voted: number; kind: PollKind }
+export type PollKind = 'place' | 'time' | 'food' | 'other'
+/** A place has a name, date and maybe a map point; a time has only a date; food and anything else have a label. */
+export type OptionDetails = { label?: string | null; place?: string | null; starts_at?: string | null; lat?: number | null; lng?: number | null; price?: number | null }
+export type PollOption = Required<OptionDetails> & { id: string; poll_id: string; position: number }
 export type Item = { id: string; event_id: string; name: string; claimed_by: string | null; created_at: string }
 export type Vote = { poll_id: string; member_id: string; option_id: string }
 export type PollResult = { closed: boolean; totals: Record<string, number> | null }
@@ -99,8 +102,8 @@ export async function loadPoll(id: string) {
   }
 }
 
-export const createPoll = (club: string, poll: { title: string; closesAt: string; hideVotes: boolean; options: Spot[] }) =>
-  call<string>('create_poll', { p_club: club, p_title: poll.title, p_closes_at: poll.closesAt, p_hide_votes: poll.hideVotes, p_options: poll.options })
+export const createPoll = (club: string, poll: { title: string; closesAt: string; hideVotes: boolean; kind: PollKind; options: OptionDetails[] }) =>
+  call<string>('create_poll', { p_club: club, p_title: poll.title, p_closes_at: poll.closesAt, p_hide_votes: poll.hideVotes, p_options: poll.options, p_kind: poll.kind })
 export const castVote = (poll: string, option: string) => call<void>('cast_vote', { p_poll: poll, p_option: option })
 export const closePoll = (poll: string) => call<void>('close_poll', { p_poll: poll })
 export const createEventFromPoll = (poll: string, option: string) =>

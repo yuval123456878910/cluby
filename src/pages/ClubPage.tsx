@@ -4,7 +4,7 @@ import { Invite } from '../components/Invite'
 import { PollCard } from '../components/PollCard'
 import { LoadError, Loading, Message, Page, useAction } from '../components/ui'
 import { useI18n } from '../i18n'
-import { loadClub, removeMember, setRole, type Member } from '../lib/api'
+import { loadClub, removeMember, setRole, type Member, type Poll } from '../lib/api'
 import { useLive } from '../lib/useLive'
 import { useNow } from '../lib/useNow'
 
@@ -24,6 +24,13 @@ export function ClubPage() {
   // Once a vote has become an event, the event replaces it here.
   const polls = data.polls.filter((p) => !events.some((e) => e.poll_id === p.id))
     .sort((a, b) => Date.parse(a.closes_at) - Date.parse(b.closes_at))
+  // Results stay in view for a week, then move to the older votes.
+  const isOld = (p: Poll) => Date.parse(p.closes_at) < now - 7 * 86_400_000
+  const card = (poll: Poll) => (
+    <PollCard key={poll.id} poll={poll} closed={Date.parse(poll.closes_at) <= now}
+      voted={votes.some((v) => v.poll_id === poll.id && v.member_id === me.id)} />
+  )
+  const oldPolls = polls.filter(isOld).reverse()
   const upcoming = events.filter((e) => Date.parse(e.starts_at) > now)
   const past = events.filter((e) => Date.parse(e.starts_at) <= now).reverse()
   const alone = members.length === 1
@@ -50,11 +57,14 @@ export function ClubPage() {
       {(polls.length > 0 || isOrganizer) && (
         <section className="stack">
           <h2>{t('votes')}</h2>
-          {polls.map((poll) => (
-            <PollCard key={poll.id} poll={poll} closed={Date.parse(poll.closes_at) <= now}
-              voted={votes.some((v) => v.poll_id === poll.id && v.member_id === me.id)} />
-          ))}
+          {polls.filter((p) => !isOld(p)).map(card)}
           {isOrganizer && <Link className="button" to={`/club/${id}/new-vote`}>{t('newVote')}</Link>}
+          {oldPolls.length > 0 && (
+            <details className="past">
+              <summary>{t('oldVotes', { n: oldPolls.length })}</summary>
+              <div className="stack">{oldPolls.map(card)}</div>
+            </details>
+          )}
         </section>
       )}
       <Link className="button" to={`/club/${id}/rules`}>{t('rules')}</Link>

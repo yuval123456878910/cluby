@@ -106,6 +106,13 @@ for (const hide of [false, true]) {
   check(`${kind}: winner becomes an event`, (await a.from('events').select('place, price').eq('id', made.data)).data?.[0]?.price === 50, made)
 }
 
+for (const [kind, options] of Object.entries({ food: [{ label: 'Pizza', price: 40 }, { label: 'Sushi' }], time: [{ starts_at: later }, { starts_at: new Date(Date.now() + 3 * 86_400_000).toISOString() }], other: [{ label: 'A' }, { label: 'B' }] })) {
+  const poll = await organizer.rpc('create_poll', { p_club: club, p_title: kind, p_closes_at: tomorrow, p_hide_votes: false, p_options: options, p_kind: kind })
+  const listed = (await a.from('poll_options').select('id').eq('poll_id', poll.data).order('position')).data ?? []
+  await a.rpc('cast_vote', { p_poll: poll.data, p_option: listed[0]?.id })
+  check(`${kind} vote works`, (await b.rpc('poll_result', { p_poll: poll.data })).data?.totals?.[listed[0]?.id] === 1, poll)
+}
+
 const item = (await organizer.from('items').insert({ event_id: event, club_id: club, name: 'Water' }).select('id')).data?.[0]?.id
 check('organizer adds an item', Boolean(item))
 const claims = await Promise.all([a, b].map((p) => p.rpc('claim_item', { p_item: item })))

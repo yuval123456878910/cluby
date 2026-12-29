@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useLocation, useNavigate, useParams } from 'react-router'
 import { emptySpot, fromDraft, isReady, SpotFields, toDraft } from '../components/SpotFields'
 import { Field, LoadError, Loading, Page, useAction } from '../components/ui'
 import { useI18n } from '../i18n'
 import { addEvent, editEvent, loadClub, loadEvent, type ClubEvent } from '../lib/api'
+import { toInputs } from '../lib/format'
 import { useLive } from '../lib/useLive'
 import { NoAccess } from './ClubPage'
 
@@ -30,7 +31,9 @@ function EventForm({ clubId, event }: { clubId: string; event?: ClubEvent }) {
   const navigate = useNavigate()
   const { busy, run } = useAction()
   const [title, setTitle] = useState(event?.title ?? '')
-  const [spot, setSpot] = useState(() => (event ? toDraft(event) : emptySpot()))
+  // A vote on times opens this form with the winning time filled in.
+  const planned = (useLocation().state as { startsAt?: string } | null)?.startsAt
+  const [spot, setSpot] = useState(() => (event ? toDraft(event) : { ...emptySpot(), ...(planned && toInputs(new Date(planned))) }))
   const [notes, setNotes] = useState(event?.notes ?? '')
   const ready = title.trim() && isReady(spot)
 

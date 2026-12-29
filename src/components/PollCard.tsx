@@ -10,6 +10,7 @@ export function PollCard({ poll, voted, closed }: { poll: Poll; voted: boolean; 
       <strong dir="auto">{poll.title}</strong>
       <span>{closed ? t('voteClosed') : t('closesAt', { when: `${formatDate(poll.closes_at, language)}, ${formatTime(poll.closes_at, language)}` })}</span>
       <span className="row-tight">
+        <small className="tag">{t(`kind_${poll.kind}`)}</small>
         <small className="tag">{t('votedCount', { n: poll.voted })}</small>
         {!closed && <small className={`tag ${voted ? 'answer-yes' : 'strong'}`}>{t(voted ? 'youVoted' : 'needsVote')}</small>}
       </span>

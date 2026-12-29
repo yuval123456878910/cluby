@@ -13,6 +13,7 @@ React, Vite and TypeScript, with Supabase for the database, live updates and ano
    2. `0002_events_and_answers.sql`
    3. `0003_places_prices_and_votes.sql`
    4. `0004_items_and_rules.sql`
+   5. `0005_vote_types.sql`
 
 Each file ends with "Success. No rows returned". Together they create the tables, the security rules and the live updates.
 
