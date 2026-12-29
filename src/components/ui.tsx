@@ -65,7 +65,8 @@ export function LoadError({ error, retry }: { error: unknown; retry: () => void 
 
 export function Field({ label, hint, value, onChange, ...input }: {
   label: string; hint?: string; value: string; onChange: (value: string) => void
-  maxLength?: number; placeholder?: string; autoFocus?: boolean; dir?: string; autoCapitalize?: string; type?: string; min?: string
+  maxLength?: number; placeholder?: string; autoFocus?: boolean; dir?: string; autoCapitalize?: string; type?: string; min?: string; max?: string; step?: string
+  inputMode?: 'decimal'; required?: boolean
 }) {
   return (
     <label className="field">

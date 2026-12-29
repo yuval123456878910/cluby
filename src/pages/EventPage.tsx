@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Spotline } from '../components/Spotline'
 import { LoadError, Loading, Page, useAction, useCopy } from '../components/ui'
 import { useI18n } from '../i18n'
 import { answerEvent, deleteEvent, loadEvent, type AnswerValue, type Member } from '../lib/api'
-import { formatDate, formatTime, wazeLink } from '../lib/format'
+import { formatDate, formatPrice, formatTime, wazeLink } from '../lib/format'
 import { useLive } from '../lib/useLive'
 import { useNow } from '../lib/useNow'
 import { NoAccess } from './ClubPage'
@@ -45,8 +46,8 @@ export function EventPage() {
     <Page title={event.title} back={`/club/${event.club_id}`}>
       <section className="card">
         <div className="when">
-          <strong>{when}</strong>
-          <span dir="auto">{event.place}</span>
+          <strong dir="auto">{event.place}</strong>
+          <Spotline spot={event} />
         </div>
         <h2 id="coming">{t(started ? 'answersClosed' : 'areYouComing')}</h2>
         <div className="answers" role="group" aria-labelledby="coming">
@@ -55,7 +56,7 @@ export function EventPage() {
               disabled={started || busy} onClick={() => choose(answer)}>{t(`answer_${answer}`)}</button>
           ))}
         </div>
-        <a className="button" href={wazeLink(event.place)} target="_blank" rel="noreferrer">{t('openWaze')}</a>
+        <a className="button" href={wazeLink(event)} target="_blank" rel="noreferrer">{t('openWaze')}</a>
         {event.notes && <p className="notes" dir="auto">{event.notes}</p>}
       </section>
 
@@ -65,7 +66,8 @@ export function EventPage() {
         <Names title={t('noAnswer')} people={who(undefined)} />
         {!started && (
           <button className="button" onClick={() => copy(t('reminder', {
-            title: event.title, when, place: event.place, link: `${location.origin}/event/${id}`,
+            title: event.title, place: event.place, link: `${location.origin}/event/${id}`,
+            when: event.price === null ? when : `${when}\n${Number(event.price) === 0 ? t('free') : t('perPerson', { price: formatPrice(event.price, language) })}`,
           }))}>{t('copyReminder')}</button>
         )}
       </section>

@@ -16,4 +16,9 @@ export function toInputs(date: Date) {
   }
 }
 
-export const wazeLink = (place: string) => `https://waze.com/ul?q=${encodeURIComponent(place)}&navigate=yes`
+export const formatPrice = (price: number, language: Language) =>
+  new Intl.NumberFormat(locale(language), { style: 'currency', currency: 'ILS', minimumFractionDigits: 0 }).format(Number(price))
+
+/** Uses the exact point if one was chosen on the map, otherwise searches for the name. */
+export const wazeLink = ({ place, lat, lng }: { place: string; lat: number | null; lng: number | null }) =>
+  `https://waze.com/ul?${lat !== null && lng !== null ? `ll=${lat},${lng}` : `q=${encodeURIComponent(place)}`}&navigate=yes`

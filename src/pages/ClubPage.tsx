@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router'
 import { EventCard } from '../components/EventCard'
 import { Invite } from '../components/Invite'
+import { PollCard } from '../components/PollCard'
 import { LoadError, Loading, Message, Page, useAction } from '../components/ui'
 import { useI18n } from '../i18n'
 import { loadClub, removeMember, setRole, type Member } from '../lib/api'
@@ -13,13 +14,16 @@ export function ClubPage() {
   const navigate = useNavigate()
   const { busy, run } = useAction()
   const now = useNow()
-  const { data, error, loading, reload, retry } = useLive(`club:${id}`, 'clubs,members,events,event_answers', () => loadClub(id))
+  const { data, error, loading, reload, retry } = useLive(`club:${id}`, 'clubs,members,events,event_answers,polls,poll_votes', () => loadClub(id))
 
   if (loading) return <Page title="" back="/"><Loading /></Page>
   if (error) return <Page title="" back="/"><LoadError error={error} retry={retry} /></Page>
   if (!data) return <NoAccess />
 
-  const { club, members, me, inviteCode, events, answers } = data
+  const { club, members, me, inviteCode, events, answers, votes } = data
+  // Once a vote has become an event, the event replaces it here.
+  const polls = data.polls.filter((p) => !events.some((e) => e.poll_id === p.id))
+    .sort((a, b) => Date.parse(a.closes_at) - Date.parse(b.closes_at))
   const upcoming = events.filter((e) => Date.parse(e.starts_at) > now)
   const past = events.filter((e) => Date.parse(e.starts_at) <= now).reverse()
   const alone = members.length === 1
@@ -43,6 +47,16 @@ export function ClubPage() {
           </details>
         )}
       </section>
+      {(polls.length > 0 || isOrganizer) && (
+        <section className="stack">
+          <h2>{t('votes')}</h2>
+          {polls.map((poll) => (
+            <PollCard key={poll.id} poll={poll} closed={Date.parse(poll.closes_at) <= now}
+              voted={votes.some((v) => v.poll_id === poll.id && v.member_id === me.id)} />
+          ))}
+          {isOrganizer && <Link className="button" to={`/club/${id}/new-vote`}>{t('newVote')}</Link>}
+        </section>
+      )}
       {inviteCode && <Invite club={club} code={inviteCode} main={alone} onChange={reload} />}
       <section className="card">
         <h2>{t('members', { n: members.length })}</h2>

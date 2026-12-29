@@ -2,8 +2,13 @@ import { currentUserId, ensureUser, supabase } from './supabase'
 
 export type Club = { id: string; name: string; created_at: string }
 export type Member = { id: string; club_id: string; user_id: string; nickname: string; role: 'organizer' | 'member'; joined_at: string }
-export type EventDetails = { title: string; starts_at: string; place: string; notes: string }
-export type ClubEvent = EventDetails & { id: string; club_id: string }
+export type Spot = { place: string; starts_at: string; lat: number | null; lng: number | null; price: number | null }
+export type EventDetails = Spot & { title: string; notes: string }
+export type ClubEvent = EventDetails & { id: string; club_id: string; poll_id: string | null }
+export type Poll = { id: string; club_id: string; title: string; closes_at: string; hide_votes: boolean; voted: number }
+export type PollOption = Spot & { id: string; poll_id: string; position: number }
+export type Vote = { poll_id: string; member_id: string; option_id: string }
+export type PollResult = { closed: boolean; totals: Record<string, number> | null }
 export type AnswerValue = 'yes' | 'maybe' | 'no'
 export type Answer = { event_id: string; member_id: string; answer: AnswerValue }
 export type Invitation = { club_id: string; name: string; already_member: boolean }
@@ -32,18 +37,20 @@ export async function myClubs(): Promise<Club[]> {
 export async function loadClub(id: string) {
   const userId = await currentUserId()
   if (!userId || !isId(id)) return null
-  const [clubs, members, invites, events, answers] = await Promise.all([
+  const [clubs, members, invites, events, answers, polls, votes] = await Promise.all([
     select<Club>('clubs', { id }),
     select<Member>('members', { club_id: id }),
     select<{ code: string }>('club_invites', { club_id: id }),
     select<ClubEvent>('events', { club_id: id }),
     select<Answer>('event_answers', { club_id: id }),
+    select<Poll>('polls', { club_id: id }),
+    select<Vote>('poll_votes', { club_id: id }),
   ])
   const me = members.find((m) => m.user_id === userId)
   if (!clubs[0] || !me) return null
   members.sort((a, b) => Number(b.role === 'organizer') - Number(a.role === 'organizer') || a.joined_at.localeCompare(b.joined_at))
   events.sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at))
-  return { club: clubs[0], members, me, inviteCode: invites[0]?.code ?? null, events, answers }
+  return { club: clubs[0], members, me, inviteCode: invites[0]?.code ?? null, events, answers, polls, votes }
 }
 
 export async function loadEvent(id: string) {
@@ -51,6 +58,36 @@ export async function loadEvent(id: string) {
   const [event] = await select<ClubEvent>('events', { id })
   const club = event && (await loadClub(event.club_id))
   return club ? { ...club, event } : null
+}
+
+export async function loadPoll(id: string) {
+  if (!isId(id) || !(await currentUserId())) return null
+  const [poll] = await select<Poll>('polls', { id })
+  if (!poll) return null
+  const [club, options, result] = await Promise.all([
+    loadClub(poll.club_id),
+    select<PollOption>('poll_options', { poll_id: id }),
+    call<PollResult>('poll_result', { p_poll: id }),
+  ])
+  if (!club) return null
+  options.sort((a, b) => a.position - b.position)
+  return {
+    ...club, poll, options, result,
+    votes: club.votes.filter((v) => v.poll_id === id),
+    event: club.events.find((e) => e.poll_id === id),
+  }
+}
+
+export const createPoll = (club: string, poll: { title: string; closesAt: string; hideVotes: boolean; options: Spot[] }) =>
+  call<string>('create_poll', { p_club: club, p_title: poll.title, p_closes_at: poll.closesAt, p_hide_votes: poll.hideVotes, p_options: poll.options })
+export const castVote = (poll: string, option: string) => call<void>('cast_vote', { p_poll: poll, p_option: option })
+export const closePoll = (poll: string) => call<void>('close_poll', { p_poll: poll })
+export const createEventFromPoll = (poll: string, option: string) =>
+  call<string>('create_event_from_poll', { p_poll: poll, p_option: option })
+export async function deletePoll(id: string) {
+  const { data, error } = await supabase.from('polls').delete().eq('id', id).select('id')
+  if (error) throw error
+  if (!data.length) throw new Error('not_allowed')
 }
 
 export async function addEvent(club: string, details: EventDetails): Promise<string> {

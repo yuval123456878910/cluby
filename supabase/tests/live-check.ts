@@ -43,7 +43,7 @@ check('organizer can read the invite', /^[0-9a-f]{32}$/.test(code), invite)
 
 const first = await a.rpc('join_club', { p_code: code, p_nickname: 'A' })
 check('first member joins', first.data?.club_id === club, first)
-const [orgView, memberView, outsideView] = await Promise.all([...[organizer, a, outsider].map((p) => watch(p, 'members', 'event_answers'))])
+const [orgView, memberView, outsideView] = await Promise.all([...[organizer, a, outsider].map((p) => watch(p, 'members', 'event_answers', 'polls', 'poll_votes'))])
 check('live updates connect', [orgView, memberView, outsideView].every((v) => v.status() === 'SUBSCRIBED'), orgView.status())
 
 const joins = await Promise.all([b.rpc('join_club', { p_code: code, p_nickname: 'B' }), c.rpc('join_club', { p_code: code, p_nickname: 'C' })])
@@ -81,6 +81,30 @@ const kept = await a.from('event_answers').select('answer').eq('event_id', event
 check("member cannot change someone else's answer", kept.data?.map((r) => r.answer).sort().join() === 'no,yes', kept)
 await organizer.from('events').update({ starts_at: new Date(Date.now() - 60_000).toISOString() }).eq('id', event)
 check('answers close when the event starts', (await a.rpc('answer_event', { p_event: event, p_answer: 'no' })).error?.message === 'event_started')
+
+const later = new Date(Date.now() + 2 * 86_400_000).toISOString()
+const places = [{ place: 'Haifa', starts_at: later, lat: 32.8, lng: 35, price: 50 }, { place: 'Eilat', starts_at: later }]
+const newPoll = (client: SupabaseClient, hide: boolean) =>
+  client.rpc('create_poll', { p_club: club, p_title: 'Trip', p_closes_at: tomorrow, p_hide_votes: hide, p_options: places })
+check('member cannot create a vote', Boolean((await newPoll(a, false)).error))
+for (const hide of [false, true]) {
+  const kind = hide ? 'hidden vote' : 'open vote'
+  const poll = (await newPoll(organizer, hide)).data as string
+  const options = (await a.from('poll_options').select('id').eq('poll_id', poll).order('position')).data ?? []
+  check(`${kind}: created with two places`, options.length === 2, options)
+  const votes = await Promise.all([a, b].map((p) => p.rpc('cast_vote', { p_poll: poll, p_option: options[0]?.id })))
+  check(`${kind}: members vote`, votes.every((v) => !v.error), votes)
+  const counted = (seen: any[]) => seen.some((p) => p.table === 'polls' && p.new.id === poll && p.new.voted === 2)
+  check(`${kind}: count arrives live`, await until(() => counted(orgView.seen) && counted(memberView.seen)))
+  const leaked = orgView.seen.filter((p) => p.table === 'poll_votes' && p.new.poll_id === poll).length
+  check(`${kind}: ${hide ? 'choices stay secret' : 'choices arrive live'}`, hide ? leaked === 0 : leaked === 2 || await until(() => orgView.seen.filter((p) => p.table === 'poll_votes' && p.new.poll_id === poll).length === 2), leaked)
+  if (hide) check('hidden vote: organizer sees no totals or names', (await organizer.rpc('poll_result', { p_poll: poll })).data?.totals === null && (await organizer.from('poll_votes').select('*').eq('poll_id', poll)).data?.length === 0)
+  check(`${kind}: outsider is blocked`, Boolean((await outsider.rpc('cast_vote', { p_poll: poll, p_option: options[0]?.id })).error) && (await outsider.from('polls').select('*')).data?.length === 0)
+  await organizer.rpc('close_poll', { p_poll: poll })
+  check(`${kind}: nobody votes after closing`, (await a.rpc('cast_vote', { p_poll: poll, p_option: options[1]?.id })).error?.message === 'poll_closed')
+  const made = await organizer.rpc('create_event_from_poll', { p_poll: poll, p_option: options[0]?.id })
+  check(`${kind}: winner becomes an event`, (await a.from('events').select('place, price').eq('id', made.data)).data?.[0]?.price === 50, made)
+}
 
 const recovery = await b.rpc('new_recovery_code')
 const recovered = await outsider.rpc('recover_access', { p_code: recovery.data })

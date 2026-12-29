@@ -49,7 +49,7 @@ describe('privacy', () => {
     const open = await db.query(`select p.oid::regprocedure::text as f from pg_proc p
       where (p.pronamespace = 'public'::regnamespace and has_function_privilege('anon', p.oid, 'execute'))
          or (p.pronamespace = 'private'::regnamespace and has_function_privilege('authenticated', p.oid, 'execute')
-             and p.proname not in ('is_member', 'is_organizer'))`)
+             and p.proname not in ('is_member', 'is_organizer', 'can_see_vote'))`)
     expect(open.rows).toEqual([])
   })
 

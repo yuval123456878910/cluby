@@ -107,3 +107,20 @@ html[dir='ltr'] :is(.event-card, .when, .notes) [dir='auto'], html[dir='ltr'] .n
 .notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 .names p { color: var(--muted); overflow-wrap: anywhere; }
 .names .count { display: inline-block; min-width: 1.700rem; padding: 0 .4rem; border-radius: 1rem; background: var(--ground); text-align: center; }
+
+.map-choice { display: grid; gap: .5rem; }
+.picked { display: flex; align-items: center; justify-content: space-between; color: #0f5a31; font-weight: 600; }
+.map { z-index: 0; height: 18rem; border-radius: .9rem; overflow: hidden; }
+fieldset { min-width: 0; margin: 0; border: 0; }
+legend { float: inline-start; font-size: 1.150rem; font-weight: 700; }
+legend + * { clear: both; }
+.switch { display: flex; gap: .8rem; align-items: start; padding: .4rem 0; cursor: pointer; }
+.switch input { flex: none; width: 1.700rem; height: 1.700rem; accent-color: var(--blue); }
+.switch small { display: block; color: var(--muted); }
+.poll-card { border-inline-start-color: var(--sun); }
+.option { gap: .5rem; border: 3px solid transparent; }
+.option.mine { border-color: var(--blue); }
+.option.leader { border-color: var(--sun); }
+.option-head { display: flex; align-items: start; justify-content: space-between; gap: .8rem; overflow-wrap: anywhere; }
+.votes { flex: none; padding: .1rem .7rem; border-radius: 1rem; background: var(--ground); font-weight: 600; }
+.vote[aria-pressed='true'] { background: var(--blue); border-color: var(--blue); color: #fff; opacity: 1; }
