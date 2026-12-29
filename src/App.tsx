@@ -4,6 +4,8 @@ import { Message, Page, ToastProvider } from './components/ui'
 import { I18nProvider, useI18n } from './i18n'
 import { isConfigured } from './lib/supabase'
 import { ClubPage } from './pages/ClubPage'
+import { EditEvent, NewEvent } from './pages/EventForm'
+import { EventPage } from './pages/EventPage'
 import { Home } from './pages/Home'
 import { Join } from './pages/Join'
 import { Settings } from './pages/Settings'
@@ -18,6 +20,9 @@ export function App() {
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/club/:id" element={<ClubPage />} />
+              <Route path="/club/:id/new-event" element={<NewEvent />} />
+              <Route path="/event/:id" element={<EventPage />} />
+              <Route path="/event/:id/edit" element={<EditEvent />} />
               <Route path="/join/:code" element={<Join />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="*" element={<NotFound />} />

@@ -1,6 +1,6 @@
 import type { Key } from '../i18n/he'
 
-const KNOWN = ['invalid_code', 'invalid_recovery', 'too_many_attempts', 'nickname_taken', 'last_organizer', 'not_allowed'] as const
+const KNOWN = ['invalid_code', 'invalid_recovery', 'too_many_attempts', 'nickname_taken', 'last_organizer', 'not_allowed', 'event_started', 'past_time'] as const
 
 export function errorKey(error: unknown): Key {
   const message = String((error as { message?: string } | null)?.message ?? error)

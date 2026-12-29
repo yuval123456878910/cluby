@@ -3,7 +3,7 @@ import { useI18n } from '../i18n'
 import { replaceInvite, type Club } from '../lib/api'
 import { useAction, useCopy, useToast } from './ui'
 
-export function Invite({ club, code, onChange }: { club: Club; code: string; onChange: () => Promise<void> }) {
+export function Invite({ club, code, main, onChange }: { club: Club; code: string; main: boolean; onChange: () => Promise<void> }) {
   const { t } = useI18n()
   const { busy, run } = useAction()
   const toast = useToast()
@@ -25,7 +25,7 @@ export function Invite({ club, code, onChange }: { club: Club; code: string; onC
   return (
     <section className="card">
       <h2>{t('invite')}</h2>
-      <a className="button primary" target="_blank" rel="noreferrer"
+      <a className={`button ${main ? 'primary' : ''}`} target="_blank" rel="noreferrer"
         href={`https://wa.me/?text=${encodeURIComponent(t('inviteMessage', { name: club.name, link }))}`}>
         {t('shareWhatsApp')}
       </a>

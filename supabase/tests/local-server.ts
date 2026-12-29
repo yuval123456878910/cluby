@@ -66,6 +66,15 @@ export async function startLocalServer(port: number) {
         if (req.method === 'GET') {
           return send(200, (await asUser(db, user, (tx) => tx.query(`select * from public.${table}${where}`, values))).rows)
         }
+        if (req.method === 'POST') {
+          const columns = Object.keys(body)
+          if (!columns.every(isName)) return send(400, { message: 'bad request' })
+          const sql = `insert into public.${table} (${columns.join(', ')}) values (${columns.map((_, i) => `$${i + 1}`).join(', ')}) returning *`
+          return send(201, (await asUser(db, user, (tx) => tx.query(sql, Object.values(body)))).rows)
+        }
+        if (req.method === 'DELETE' && where) {
+          return send(200, (await asUser(db, user, (tx) => tx.query(`delete from public.${table}${where} returning *`, values))).rows)
+        }
         if (req.method === 'PATCH' && where) {
           const columns = Object.keys(body)
           if (!columns.every(isName)) return send(400, { message: 'bad request' })

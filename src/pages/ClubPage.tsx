@@ -1,22 +1,28 @@
 import { Link, useNavigate, useParams } from 'react-router'
+import { EventCard } from '../components/EventCard'
 import { Invite } from '../components/Invite'
 import { LoadError, Loading, Message, Page, useAction } from '../components/ui'
 import { useI18n } from '../i18n'
 import { loadClub, removeMember, setRole, type Member } from '../lib/api'
 import { useLive } from '../lib/useLive'
+import { useNow } from '../lib/useNow'
 
 export function ClubPage() {
   const { id = '' } = useParams()
   const { t } = useI18n()
   const navigate = useNavigate()
   const { busy, run } = useAction()
-  const { data, error, loading, reload, retry } = useLive(`club:${id}`, 'clubs,members', () => loadClub(id))
+  const now = useNow()
+  const { data, error, loading, reload, retry } = useLive(`club:${id}`, 'clubs,members,events,event_answers', () => loadClub(id))
 
   if (loading) return <Page title="" back="/"><Loading /></Page>
   if (error) return <Page title="" back="/"><LoadError error={error} retry={retry} /></Page>
   if (!data) return <NoAccess />
 
-  const { club, members, me, inviteCode } = data
+  const { club, members, me, inviteCode, events, answers } = data
+  const upcoming = events.filter((e) => Date.parse(e.starts_at) > now)
+  const past = events.filter((e) => Date.parse(e.starts_at) <= now).reverse()
+  const alone = members.length === 1
   const isOrganizer = me.role === 'organizer'
   const change = (action: () => Promise<void>) => run(async () => {
     await action()
@@ -25,7 +31,19 @@ export function ClubPage() {
 
   return (
     <Page title={club.name} back="/">
-      {inviteCode && <Invite club={club} code={inviteCode} onChange={reload} />}
+      <section className="stack">
+        <h2>{t('nextEvent')}</h2>
+        {upcoming.length === 0 && <p className="muted">{t(isOrganizer ? 'noEventsOrganizer' : 'noEvents')}</p>}
+        {upcoming.map((event) => <EventCard key={event.id} event={event} answers={answers} myId={me.id} />)}
+        {isOrganizer && <Link className={`button ${alone ? '' : 'primary'}`} to={`/club/${id}/new-event`}>{t('newEvent')}</Link>}
+        {past.length > 0 && (
+          <details className="past">
+            <summary>{t('pastEvents', { n: past.length })}</summary>
+            <div className="stack">{past.map((event) => <EventCard key={event.id} event={event} answers={answers} myId={me.id} started />)}</div>
+          </details>
+        )}
+      </section>
+      {inviteCode && <Invite club={club} code={inviteCode} main={alone} onChange={reload} />}
       <section className="card">
         <h2>{t('members', { n: members.length })}</h2>
         <ul className="people">

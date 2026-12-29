@@ -20,12 +20,13 @@ const person = async () => {
   if (error) throw error
   return client
 }
-const watch = async (client: SupabaseClient) => {
+const watch = async (client: SupabaseClient, ...tables: string[]) => {
   const seen: any[] = []
   let status = ''
   let flowing = false
-  client.channel('check').on('system', {}, (m: any) => { flowing ||= m.status === 'ok' }).on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, (p) => seen.push(p))
-    .subscribe((s) => { status = s })
+  const channel = client.channel('check').on('system', {}, (m: any) => { flowing ||= m.status === 'ok' })
+  for (const table of tables) channel.on('postgres_changes', { event: '*', schema: 'public', table }, (p) => seen.push(p))
+  channel.subscribe((s) => { status = s })
   await until(() => status === 'SUBSCRIBED' && flowing, 20_000)
   return { seen, status: () => (flowing ? status : 'not flowing') }
 }
@@ -42,12 +43,12 @@ check('organizer can read the invite', /^[0-9a-f]{32}$/.test(code), invite)
 
 const first = await a.rpc('join_club', { p_code: code, p_nickname: 'A' })
 check('first member joins', first.data?.club_id === club, first)
-const [orgView, memberView, outsideView] = await Promise.all([watch(organizer), watch(a), watch(outsider)])
+const [orgView, memberView, outsideView] = await Promise.all([...[organizer, a, outsider].map((p) => watch(p, 'members', 'event_answers'))])
 check('live updates connect', [orgView, memberView, outsideView].every((v) => v.status() === 'SUBSCRIBED'), orgView.status())
 
 const joins = await Promise.all([b.rpc('join_club', { p_code: code, p_nickname: 'B' }), c.rpc('join_club', { p_code: code, p_nickname: 'C' })])
 check('two more members join', joins.every((j) => j.data?.club_id === club), joins)
-const names = (seen: any[]) => seen.filter((p) => p.eventType === 'INSERT').map((p) => p.new.nickname).sort().join()
+const names = (seen: any[]) => seen.filter((p) => p.eventType === 'INSERT' && p.table === 'members').map((p) => p.new.nickname).sort().join()
 await until(() => names(orgView.seen) === 'B,C' && names(memberView.seen) === 'B,C')
 check('organizer sees joins live', names(orgView.seen) === 'B,C', orgView.seen)
 check('member sees joins live', names(memberView.seen) === 'B,C', memberView.seen)
@@ -63,9 +64,26 @@ check('member cannot read the invite', (await a.from('club_invites').select('*')
 check('member cannot edit members', Boolean((await a.from('members').update({ role: 'organizer' }).eq('club_id', club)).error))
 check('member cannot replace the invite', Boolean((await a.rpc('replace_invite', { p_club: club })).error))
 
+const tomorrow = new Date(Date.now() + 86_400_000).toISOString()
+const added = await organizer.from('events').insert({ club_id: club, title: 'Hike', starts_at: tomorrow, place: 'Haifa' }).select('id')
+const event = added.data?.[0]?.id
+check('organizer adds an event', Boolean(event), added.error)
+check('member cannot add an event', Boolean((await a.from('events').insert({ club_id: club, title: 'X', starts_at: tomorrow, place: 'X' })).error))
+const answered = await Promise.all([a.rpc('answer_event', { p_event: event, p_answer: 'yes' }), b.rpc('answer_event', { p_event: event, p_answer: 'no' })])
+check('members answer', answered.every((r) => !r.error), answered)
+const answersSeen = (seen: any[]) => seen.filter((p) => p.table === 'event_answers').length
+check('answers arrive live', await until(() => answersSeen(orgView.seen) === 2 && answersSeen(memberView.seen) === 2), [orgView.seen, memberView.seen])
+check('outsider gets no live answers', answersSeen(outsideView.seen) === 0)
+check('outsider cannot read events', (await outsider.from('events').select('*')).data?.length === 0)
+check('outsider cannot answer', Boolean((await outsider.rpc('answer_event', { p_event: event, p_answer: 'yes' })).error))
+await a.from('event_answers').update({ answer: 'yes' }).eq('event_id', event)
+const kept = await a.from('event_answers').select('answer').eq('event_id', event)
+check("member cannot change someone else's answer", kept.data?.map((r) => r.answer).sort().join() === 'no,yes', kept)
+await organizer.from('events').update({ starts_at: new Date(Date.now() - 60_000).toISOString() }).eq('id', event)
+check('answers close when the event starts', (await a.rpc('answer_event', { p_event: event, p_answer: 'no' })).error?.message === 'event_started')
+
 const recovery = await b.rpc('new_recovery_code')
-const newPhone = await person()
-const recovered = await newPhone.rpc('recover_access', { p_code: recovery.data })
+const recovered = await outsider.rpc('recover_access', { p_code: recovery.data })
 check('recovery code works on a new phone', recovered.data?.clubs === 1, recovered)
 check('old phone loses access', (await b.from('clubs').select('*')).data?.length === 0)
 
